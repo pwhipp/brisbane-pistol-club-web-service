@@ -4,13 +4,15 @@ The site will have a responsive layout with a single navigation structure. Pages
 
 An 'x' prefix below indicates that the item is not essential for the first release.
 
-## Brochure (public)
+## Brochure+ (public)
 - General club promotion to attract new members
+- Club contact form
+- Waiver form
+- New PSC Training pages
 - x CAT advertising and functional access to booking/scheduling
 - x Club news pages
 - xx Competition result pages
 - x Live chat? 'Just ask Mo'
-- Club contact form
 
 ## Members only
 
