@@ -1,25 +1,26 @@
 # Platform selection for Brisbane Pistol Club
 
-**Recommendation for review · 18 December 2026**
+**Decision · 19 December 2026**
 
-Pilot **Wagtail on Django** for the public website. Give each team a small set of pages it can maintain and a way to publish news. Use the same navigation and Django accounts for the [member services](requirements.md), with separate access checks for those services.
+Use **Django** for the public website and [member services](requirements.md), **Wagtail** for content management, **Django REST Framework** for operational APIs and **PostgreSQL** for storage. This lets officials publish within their areas of responsibility while developers use one application to enforce the club's rules across forms, pages and APIs.
 
-The deciding question is whether a new training coordinator can correct a public page, post a notice and take over a predecessor's drafts without needing a developer or getting access to everything else. Wagtail can grant editing rights over a branch of the site and separate approval from editing. The club still needs people to maintain the software. If nobody can take that on after the original developer leaves, prefer a managed public site and accept a separate member service.
+## Mandatory selection criteria
+
+- **Open source and maintainable.** Required software must be open source. Hosting must be the only mandatory expense. Confirm that the club can find people with Python, Django and Wagtail skills to adapt and maintain the service after a handover.
+- **API integration.** Support membership checks against an external register or let the club maintain the register here and provide authorised services with the data they need.
+- **Forms.** Support simple enquiries and workflows that require validation, protected records or member access.
+- **Role-based access control (RBAC).** Control what members, board members, administrators and external services can see and do across all interfaces.
 
 ## Options
 
 | Option | What an official can do | Main constraint for this club |
 | --- | --- | --- |
 | **Wagtail + Django** | Use purpose-built forms, preview changes, submit drafts or publish within an assigned section. | Developers must build the templates and maintain Django, Wagtail and hosting. Group and page structure need to match responsibilities. |
-| **Squarespace** | Use a hosted visual editor for brochure pages and a blog. Cat already knows the design process. | Standard website editors can change existing pages across the site but cannot add ordinary pages. Verify the plan and roles before relying on draft-only access. Member services would need separate integration. |
-| **Managed WordPress** | Use the block editor for pages and posts. Contributors draft posts and editors can publish for others. | Default contributors cannot edit brochure pages or upload images. Default editors have broad powers. Test additional role controls, plugin maintenance and upgrades before committing. |
-| **Webflow** | A designer builds responsive layouts and officials populate CMS collections. | Page-specific editing restrictions depend on Enterprise or partner access. Native member accounts closed in January 2026. Price the actual editor team and external authentication together. |
+| **Self-hosted WordPress** | Use the block editor for pages and posts. Contributors draft posts and editors can publish for others. | Default editors have broad powers. Verify that open-source plugins or custom code can support the club's permissions, forms and register integration within budget. |
 | **Existing static site** | A maintainer edits HTML sections, rebuilds the site and deploys it. | Straightforward to host, but each correction needs someone comfortable with the repository. No editorial queue or scheduled news out of the box. |
 | **Django admin alone** | Officials edit structured records through forms. A good fit for operational data. | We would have to assemble preview, revision comparison, moderation and scheduled publication. Little benefit in rebuilding those for public pages. |
 
-**Strongest alternative** — managed WordPress if recruiting future maintainers proves easier and a trial demonstrates suitably narrow permissions. Choose Squarespace if the scope shrinks to a brochure and blog maintained by a small, broadly trusted team. Webflow is attractive if design freedom takes priority, but its access model makes it a weaker fit here.
-
-Compare three-year costs using the same number of authors, publishers and administrators. Include paid seats, plugins, hosting, mail, backups, support, upgrade labour and the cost of moving away. Get a quote for the actual roles before treating a headline site subscription as the total. Count volunteer maintenance time even when the invoice is zero.
+Self-hosted WordPress is the strongest alternative if the club cannot find Django and Wagtail maintainers. Apply the same pilot criteria before switching. Squarespace and Webflow are proprietary platforms and fail the open-source requirement.
 
 ### What to keep from Cat's site
 
@@ -43,7 +44,7 @@ This avoids giving every official access to a shared news folder. A category lab
 
 Use Wagtail's built-in revisions, moderation and scheduling. The combined feed, review reminders, shared fields and notice display are project features to build. A missed review should flag a page to its owner, never silently remove essential information. Old news stays available unless explicitly withdrawn.
 
-### Access and succession
+### Editorial access and succession
 
 | Group | Proposed authority |
 | --- | --- |
@@ -59,33 +60,57 @@ For example, a training official can publish a routine report immediately. A cha
 
 At handover, add the successor to the role, check access to existing drafts and scheduled items, transfer orphaned work, remove outgoing access and retain attribution. Keep domain, hosting, mail, backups and account recovery under club control. Review permissions after each committee change.
 
+## Member services and integration
+
+### Role-based access control (RBAC)
+
+Authentication establishes identity. Authorisation determines which actions that identity may perform. Use Django groups and permissions for roles, then check the specific records and fields each role may access. The following examples are for the pilot. The club will confirm the business rules before deployment.
+
+| Role | Example access | Boundary |
+| --- | --- | --- |
+| Member | View member pages and submit a personal form | Cannot read another member's submission |
+| Board member | Review material designated for the board | Board membership alone grants no register editing rights |
+| Administrator | Manage accounts and role assignments within delegated authority | Access to private submissions requires separate permission |
+| External service | Check a specified member's current status | Cannot list the register or change records without explicit permission |
+
+Keep editorial roles independent of membership and board appointments. Apply the same rules to pages, downloads and API requests, including list results and updates. Remove access when a role ends.
+
+### Register and forms
+
+Choose one authoritative register. If another service owns it, query its API for membership checks. If the club maintains it here, give authorised staff validated update forms and expose only approved operations through Django REST Framework. Wagtail's public, read-only content API is unsuitable for private member data.
+
+Use Wagtail's form builder for simple enquiries where editors need to change fields. Use Django forms for waivers, PTA requests and register updates that need custom validation, restricted access or a record of submission.
+
 ## Technical boundaries
 
-- Start with server-rendered Django templates, responsive CSS and PostgreSQL. Keep the CMS and operational applications in one deployment. A separate frontend and content API add work without an identified requirement.
+- Start with server-rendered Django templates and responsive CSS. Keep the CMS, operational applications and API in one deployment.
 - Keep membership verification, OTP, forms, store transactions and protected governance records in Django services. A member login grants no editorial rights. Check current entitlement on every protected request, including direct file downloads. Keep private files outside public media and public indexes.
 - Treat contact delivery as an application function. Editors manage the explanatory copy. Keep recipients and mail credentials in private configuration. Review the existing verification flow before reusing it.
 - Run Wagtail's `publish_scheduled` regularly and monitor failures. Test email notifications, database and media restores, and upgrades on staging. Record who handles updates and who can cover an absence.
 - Keep code, templates and schema migrations in Git. Officials work in the CMS. Back up database content and uploaded media together. Verify that another maintainer can restore both on a clean host.
 
-## Decision before implementation
+## Pilot before deployment
 
-Start with Wagtail on a test site. Include Cat, a section coordinator, a reviewer and someone who has never built a website. Use fictitious content. If Wagtail proves hard to use or support, repeat the same trial with managed WordPress.
+Use a test site with fictitious records and accounts for each role. Include Cat, a section coordinator, a reviewer and someone who has never built a website.
 
 | Trial | Pass condition |
 | --- | --- |
+| Check membership | Verify active and expired memberships through the chosen API integration. If the site owns the register, confirm an authorised update changes the result and an unauthorised update fails. |
+| Submit a waiver | Invalid submissions show useful errors. A valid waiver is recorded and only authorised users can retrieve it. |
+| Check role boundaries | Test permitted and forbidden actions through the website and API, including direct links and list results. Removing a board role immediately revokes board access while preserving member access. |
+| Check operating costs | Demonstrate email, one-time passcode delivery, backups and all required features within the hosting budget, without separate fees for services, seats, licences or plugins. |
 | Correct joining instructions | An official previews the change on phone and desktop. The original stays live until another official approves. The reviewer can restore the previous wording. |
 | Post a training report from a phone | A coordinator adds a photo and schedules the article. It appears once in Training, News and the home feed without anyone copying it. The coordinator cannot change another section. |
 | Withdraw a temporary notice | A publisher can remove it immediately. A second notice disappears automatically at the nominated Brisbane time. |
 | Replace a departing official | A successor finishes an inherited draft and checks pending publications. The former official loses access and the history still identifies the original author. |
 | Recover the site | A second maintainer restores a working copy with its media and permissions using the written instructions. |
 
-Record the time, errors and requests for help for each task. Adopt Wagtail if officials can complete routine edits without developer intervention, permission checks pass and the club has ongoing technical cover.
-
-The pilot tests the editing experience. It does not change the priorities in the requirements brief. News is useful for testing delegation even though it is optional for the first release.
+Record errors, requests for help and volunteer maintenance time. Confirm that another maintainer can adapt a form and deploy the change. Revisit the decision if the pilot exposes an unmet mandatory criterion. Testing news and register integration leaves the [first-release priorities](requirements.md) unchanged.
 
 ## References
 
 - Wagtail [permissions](https://docs.wagtail.org/en/stable/topics/permissions.html), [moderation](https://guide.wagtail.org/en/how-to-guides/configure-workflows-for-moderation/), [scheduling](https://docs.wagtail.org/en/stable/reference/management_commands.html#publish-scheduled) and [page privacy](https://docs.wagtail.org/en/stable/advanced_topics/privacy.html)
-- Squarespace [contributor roles](https://support.squarespace.com/hc/en-us/articles/206537297-Contributor-roles-and-permissions)
+- Django [groups and permissions](https://docs.djangoproject.com/en/stable/topics/auth/default/#groups) and [forms](https://docs.djangoproject.com/en/stable/topics/forms/)
+- Django REST Framework [API permissions and record filtering](https://www.django-rest-framework.org/api-guide/permissions/)
+- Wagtail [form builder](https://docs.wagtail.org/en/stable/reference/contrib/forms/) and [content API](https://docs.wagtail.org/en/stable/advanced_topics/api/v2/usage.html)
 - WordPress [roles and capabilities](https://wordpress.org/documentation/article/roles-and-capabilities/)
-- Webflow [page-specific access](https://help.webflow.com/hc/en-us/articles/48669992937363-Page-specific-access), [account retirement](https://help.webflow.com/hc/en-us/articles/36046006227731-User-Accounts-sunset) and [pricing](https://webflow.com/pricing)
